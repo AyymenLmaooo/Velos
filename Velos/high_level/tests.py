@@ -67,12 +67,4 @@ class CostsTests(TestCase):
         self.assertEqual(
             Lieu.objects.first().costs(),
             111_000,
-<<<<<<< HEAD
         )
-
-
-
-        
-=======
-        )
->>>>>>> origin/feature/tests
