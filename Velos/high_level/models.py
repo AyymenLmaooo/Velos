@@ -29,10 +29,13 @@ class Ville(models.Model):
         on_delete=models.PROTECT,
     )
     prix_m2 = models.FloatField()
-    texe_immobiliere = models.FloatField()
+    taxe_immobiliere = models.FloatField()
 
     def __str__(self):
         return self.nom
+
+    def costs(self): 
+        return sum(lieu.costs() for lieu in self.lieu_set.all())
 
     def json(self):
         return {
@@ -40,7 +43,7 @@ class Ville(models.Model):
             "nom": self.nom,
             "pays": self.pays.pk,
             "prix_m2": self.prix_m2,
-            "texe_immobiliere": self.texe_immobiliere,
+            "taxe_immobiliere": self.taxe_immobiliere,
         }
 
 
@@ -105,7 +108,7 @@ class Lieu(models.Model):
 
     def costs(self):
         return (
-            self.superficie * (self.ville.prix_m2 + self.ville.texe_immobiliere)
+            self.superficie * (self.ville.prix_m2 + self.ville.taxe_immobiliere)
             + self.consommation_electrique * self.ville.pays.tarif_electrique
             + sum(qm.costs() for qm in self.quantite_machines.all())
         )

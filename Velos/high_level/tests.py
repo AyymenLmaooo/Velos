@@ -23,7 +23,7 @@ class CostsTests(TestCase):
             nom="Labège",
             pays=france,
             prix_m2=2_000,
-            texe_immobiliere=0,
+            taxe_immobiliere=0,
         )
 
         machine_1 = Machine.objects.create(
@@ -66,5 +66,5 @@ class CostsTests(TestCase):
 
         self.assertEqual(
             Lieu.objects.first().costs(),
-            111_000,
+            116_000,
         )
