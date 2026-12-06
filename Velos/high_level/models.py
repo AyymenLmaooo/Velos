@@ -10,7 +10,6 @@ class Pays(models.Model):
     def __str__(self):
         return self.nom
 
-
     def json(self):
         return {
             "id": self.pk,
@@ -20,6 +19,8 @@ class Pays(models.Model):
             "salaire_minimum": self.salaire_minimum,
         }
 
+    def json_extended(self):
+        return self.json()
 
 
 class Ville(models.Model):
@@ -34,7 +35,7 @@ class Ville(models.Model):
     def __str__(self):
         return self.nom
 
-    def costs(self): 
+    def costs(self):
         return sum(lieu.costs() for lieu in self.lieu_set.all())
 
     def json(self):
@@ -42,6 +43,15 @@ class Ville(models.Model):
             "id": self.pk,
             "nom": self.nom,
             "pays": self.pays.pk,
+            "prix_m2": self.prix_m2,
+            "taxe_immobiliere": self.taxe_immobiliere,
+        }
+
+    def json_extended(self):
+        return {
+            "id": self.pk,
+            "nom": self.nom,
+            "pays": self.pays.json_extended(),
             "prix_m2": self.prix_m2,
             "taxe_immobiliere": self.taxe_immobiliere,
         }
@@ -70,6 +80,8 @@ class Machine(models.Model):
             "superficie": self.superficie,
         }
 
+    def json_extended(self):
+        return self.json()
 
 
 class QuantiteMachine(models.Model):
@@ -84,6 +96,7 @@ class QuantiteMachine(models.Model):
 
     def costs(self):
         return self.nombre * self.machine.costs()
+
     def json(self):
         return {
             "id": self.pk,
@@ -91,6 +104,12 @@ class QuantiteMachine(models.Model):
             "machine": self.machine.pk,
         }
 
+    def json_extended(self):
+        return {
+            "id": self.pk,
+            "nombre": self.nombre,
+            "machine": self.machine.json_extended(),
+        }
 
 
 class Lieu(models.Model):
@@ -125,6 +144,17 @@ class Lieu(models.Model):
             "consommation_electrique": self.consommation_electrique,
         }
 
+    def json_extended(self):
+        return {
+            "id": self.pk,
+            "nom": self.nom,
+            "ville": self.ville.json_extended(),
+            "superficie": self.superficie,
+            "quantite_machines": [
+                qm.json_extended() for qm in self.quantite_machines.all()
+            ],
+            "consommation_electrique": self.consommation_electrique,
+        }
 
 
 class Transport(models.Model):
@@ -149,7 +179,6 @@ class Transport(models.Model):
     def costs(self):
         return self.cout * self.nombre_palettes
 
-
     def json(self):
         return {
             "id": self.pk,
@@ -160,6 +189,15 @@ class Transport(models.Model):
             "arrivee": self.arrivee.pk,
         }
 
+    def json_extended(self):
+        return {
+            "id": self.pk,
+            "nombre_palettes": self.nombre_palettes,
+            "cout": self.cout,
+            "delai": self.delai,
+            "depart": self.depart.json_extended(),
+            "arrivee": self.arrivee.json_extended(),
+        }
 
 
 class Operation(models.Model):
@@ -184,7 +222,6 @@ class Operation(models.Model):
     heures_de_travail = models.IntegerField()
     consommation_electrique = models.IntegerField()
 
-
     def __str__(self):
         return str(self.nom)
 
@@ -203,7 +240,25 @@ class Operation(models.Model):
             "consommation_electrique": self.consommation_electrique,
         }
 
-
+    def json_extended(self):
+        return {
+            "id": self.pk,
+            "nom": self.nom,
+            "operation_suivante": (
+                self.operation_suivante.json_extended()
+                if self.operation_suivante
+                else None
+            ),
+            "cout": self.cout,
+            "machine": self.machine.json_extended(),
+            "quantite_produits": (
+                self.quantite_produits.json()
+                if self.quantite_produits
+                else None
+            ),
+            "heures_de_travail": self.heures_de_travail,
+            "consommation_electrique": self.consommation_electrique,
+        }
 
 
 class Produit(models.Model):
@@ -219,7 +274,6 @@ class Produit(models.Model):
     def costs(self):
         return sum(operation.costs() for operation in self.operations.all())
 
-
     def json(self):
         return {
             "id": self.pk,
@@ -232,9 +286,15 @@ class Produit(models.Model):
             ),
         }
 
-
-
-
+    def json_extended(self):
+        return {
+            "id": self.pk,
+            "nom": self.nom,
+            "prix_de_vente": self.prix_de_vente,
+            "duree_de_vie": self.duree_de_vie,
+            "nombre_par_palette": self.nombre_par_palette,
+            "operations": [op.json_extended() for op in self.operations.all()],
+        }
 
 
 class QuantiteProduit(models.Model):
@@ -250,8 +310,6 @@ class QuantiteProduit(models.Model):
     def costs(self):
         return self.nombre * self.produit.costs()
 
-
-
     def json(self):
         return {
             "id": self.pk,
@@ -259,6 +317,12 @@ class QuantiteProduit(models.Model):
             "produit": self.produit.pk,
         }
 
+    def json_extended(self):
+        return {
+            "id": self.pk,
+            "nombre": self.nombre,
+            "produit": self.produit.json_extended(),
+        }
 
 
 class Stock(models.Model):
@@ -278,7 +342,16 @@ class Stock(models.Model):
                 self.quantite_produits.values_list("pk", flat=True)
             ),
             "palettes_max": self.palettes_max,
-        }   
+        }
+
+    def json_extended(self):
+        return {
+            "id": self.pk,
+            "quantite_produits": [
+                qp.json_extended() for qp in self.quantite_produits.all()
+            ],
+            "palettes_max": self.palettes_max,
+        }
 
 
 class PointDeVente(models.Model):
@@ -308,6 +381,15 @@ class PointDeVente(models.Model):
             "stock": self.stock.pk,
         }
 
+    def json_extended(self):
+        return {
+            "id": self.pk,
+            "nom": self.nom,
+            "lieu": self.lieu.json_extended(),
+            "heures_de_travail": self.heures_de_travail,
+            "stock": self.stock.json_extended(),
+        }
+
 
 class Facture(models.Model):
     quantite_produits = models.ManyToManyField(QuantiteProduit)
@@ -324,7 +406,6 @@ class Facture(models.Model):
     def costs(self):
         return sum(qp.costs() for qp in self.quantite_produits.all()) - self.reduction
 
-
     def json(self):
         return {
             "id": self.pk,
@@ -333,6 +414,17 @@ class Facture(models.Model):
             ),
             "reduction": self.reduction,
             "point_de_vente": self.point_de_vente.pk,
+            "client": self.client,
+        }
+
+    def json_extended(self):
+        return {
+            "id": self.pk,
+            "quantite_produits": [
+                qp.json_extended() for qp in self.quantite_produits.all()
+            ],
+            "reduction": self.reduction,
+            "point_de_vente": self.point_de_vente.json_extended(),
             "client": self.client,
         }
 
@@ -357,6 +449,13 @@ class PrixProduit(models.Model):
             "produit": self.produit.pk,
         }
 
+    def json_extended(self):
+        return {
+            "id": self.pk,
+            "prix_achat": self.prix_achat,
+            "produit": self.produit.json_extended(),
+        }
+
 
 class Fournisseur(models.Model):
     nom = models.CharField(max_length=100)
@@ -367,7 +466,7 @@ class Fournisseur(models.Model):
 
     def costs(self):
         return sum(pp.costs() for pp in self.prix_produits.all())
-        
+
     def json(self):
         return {
             "id": self.pk,
@@ -375,4 +474,13 @@ class Fournisseur(models.Model):
             "prix_produits": list(
                 self.prix_produits.values_list("pk", flat=True)
             ),
+        }
+
+    def json_extended(self):
+        return {
+            "id": self.pk,
+            "nom": self.nom,
+            "prix_produits": [
+                pp.json_extended() for pp in self.prix_produits.all()
+            ],
         }

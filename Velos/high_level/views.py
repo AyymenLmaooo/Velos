@@ -116,3 +116,9 @@ class FournisseurDetailView(DetailView):
 
     def render_to_response(self, context, **response_kwargs):
         return JsonResponse(self.object.json())
+
+class ApiView(DetailView):
+    model = PointDeVente
+
+    def render_to_response(self, context, **response_kwargs):
+        return JsonResponse(self.object.json_extended())

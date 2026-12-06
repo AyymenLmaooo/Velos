@@ -108,4 +108,10 @@ path(
         high_level.views.FournisseurDetailView.as_view(),
         name="fournisseur",
     ),
+
+path(
+        "api/<int:pk>",
+        high_level.views.ApiView.as_view(),
+        name="api",
+    ),
 ]
